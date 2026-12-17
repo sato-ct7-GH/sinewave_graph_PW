@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>波の基本（物理基礎）　y-tグラフとy-xグラフ</title>
+<style>
+  :root {
+    --indigo: #4f46e5;
+    --orange: #f97316;
+    --orange-light: #fff7ed;
+    --green: #16a34a;
+    --red: #dc2626;
+    --gray: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    background: linear-gradient(135deg, #eef2ff 0%, #fff7ed 100%);
+    color: #1f2937;
+    min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 12px;
+  }
+  h1 { font-size: 22px; margin: 0; color: #312e81; }
+  .score {
+    background: white; border-radius: 999px; padding: 6px 16px; font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .page-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .page-btn {
+    padding: 8px 6px; border: none; border-radius: 10px; background: #e5e7eb; color: #374151;
+    font-weight: 700; font-size: 13px; cursor: pointer; line-height: 1.4; transition: all 0.15s;
+  }
+  .page-btn .num { display: block; font-size: 16px; }
+  .page-btn.active { background: var(--indigo); color: white; box-shadow: 0 4px 10px rgba(79,70,229,0.3); }
+  .card {
+    background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .base-card { border-left: 6px solid var(--indigo); }
+  .q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .q-num {
+    background: var(--indigo); color: white; border-radius: 8px; padding: 2px 10px;
+    font-weight: 800; font-size: 15px;
+  }
+  .q-status { font-weight: 800; font-size: 15px; }
+  .question { font-size: 16px; line-height: 1.7; margin: 0 0 8px; }
+  .question b { color: var(--indigo); }
+  .main-canvas { width: 100%; height: 280px; display: block; }
+  .sub-canvas { width: 100%; height: 230px; display: block; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .choice {
+    background: white; border: 3px solid #e5e7eb; border-radius: 12px; padding: 8px 8px 4px;
+    cursor: pointer; transition: all 0.15s; position: relative;
+  }
+  .choice:hover { border-color: #a5b4fc; }
+  .choice.disabled { cursor: default; }
+  .choice.disabled:hover { border-color: #e5e7eb; }
+  .choice.correct, .choice.correct:hover { border-color: var(--green); background: #f0fdf4; }
+  .choice.wrong, .choice.wrong:hover { border-color: var(--red); background: #fef2f2; }
+  .choice .label { font-weight: 800; font-size: 18px; color: #374151; padding-left: 4px; }
+  .choice .badge { position: absolute; top: 8px; right: 12px; font-weight: 800; font-size: 14px; }
+  .choice canvas { width: 100%; height: 180px; display: block; }
+  .vchoices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+  .vchoice {
+    border: 3px solid #e5e7eb; border-radius: 12px; background: white; padding: 12px 6px;
+    font-size: 17px; font-weight: 700; cursor: pointer; transition: all 0.15s; color: #1f2937;
+  }
+  .vchoice:hover { border-color: #a5b4fc; }
+  .vchoice.disabled { cursor: default; }
+  .vchoice.disabled:hover { border-color: #e5e7eb; }
+  .vchoice.correct, .vchoice.correct:hover { border-color: var(--green); background: #f0fdf4; }
+  .vchoice.wrong, .vchoice.wrong:hover { border-color: var(--red); background: #fef2f2; }
+  .feedback { margin-top: 12px; }
+  .result-title { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
+  .result-title.ok { color: var(--green); }
+  .result-title.ng { color: var(--red); }
+  .explain { background: var(--orange-light); border-radius: 10px; padding: 12px 14px; line-height: 1.8; font-size: 15px; }
+  .explain ol { margin: 0; padding-left: 1.4em; }
+  .legend { font-size: 12px; color: var(--gray); margin-top: 4px; }
+  .fb-canvas-wrap { margin-top: 8px; background: #fafafa; border-radius: 10px; padding: 8px; }
+  .actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 10px; padding: 10px 22px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .btn-next { background: linear-gradient(90deg, #6366f1, #a855f7); color: white; }
+  .btn-page { background: white; color: var(--indigo); border: 2px solid var(--indigo); }
+  .btn-reset { background: #e5e7eb; color: #374151; }
+  @media (max-width: 720px) {
+    .choices { grid-template-columns: 1fr; }
+    .vchoices { grid-template-columns: 1fr 1fr; }
+    .page-tabs { grid-template-columns: 1fr 1fr; }
+    .main-canvas { height: 230px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>波の基本（物理基礎）　y-t グラフと y-x グラフ</h1>
+    <div class="score">正解 <span id="scoreCorrect">0</span> / <span id="scoreTotal">0</span></div>
+  </header>
+
+  <div class="page-tabs" id="pageTabs"></div>
+
+  <div id="pageBody"></div>
+
+  <div class="actions">
+    <button class="btn btn-next" onclick="regenerate()">🎲 この問題を作り直す</button>
+    <button class="btn btn-page" onclick="goPage((app.page + 1) % 4)">次の問題へ →</button>
+    <button class="btn btn-reset" onclick="resetScore()">スコアをリセット</button>
+  </div>
+</div>
+
+<script>
+  const TWO_PI = 2 * Math.PI;
+  const LABELS = ['①', '②', '③', '④'];
+  const PHASES = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
+  const QUARTER_FRAC = { 1: '1/4', 2: '1/2', 3: '3/4', 4: '1', 5: '5/4', 6: '3/2', 7: '7/4', 8: '2' };
+
+  const PAGES = [
+    { d: 1,  base: 'yx', tab: 'y-x グラフから', dirLabel: '正の向き（→）' },
+    { d: 1,  base: 'yt', tab: 'y-t グラフから', dirLabel: '正の向き（→）' },
+    { d: -1, base: 'yx', tab: 'y-x グラフから', dirLabel: '負の向き（←）' },
+    { d: -1, base: 'yt', tab: 'y-t グラフから', dirLabel: '負の向き（←）' }
+  ];
+
+  const app = { page: 0, probs: [null, null, null, null], score: 0, total: 0 };
+
+  // ===== 小道具 =====
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function fmt(v) { return parseFloat(v.toFixed(2)).toString(); }
+  function dirText(d) { return d === 1 ? '正の向き（→）' : '負の向き（←）'; }
+  function sideText(d) { return d === 1 ? '右' : '左'; }
+  // 1/4 単位の番号 k を、余り r（0〜3）を保ったまま r か r+4 にする（0 は 4 にする）
+  function quarterWithResidue(r) {
+    const k = Math.random() < 0.5 ? r : r + 4;
+    return k === 0 ? 4 : k;
+  }
+
+  // ===== 波の式: y = A sin(2π(t/T − d·x/λ) + φ) =====
+  function phase(p, x, t) { return TWO_PI * (t / p.T - p.d * x / p.L) + p.phi; }
+  function Y(p, x, t) { return p.A * Math.sin(phase(p, x, t)); }
+
+  // 位相 ph の点の変位と、その後の動き（位相は π/2 の倍数）
+  function motionOf(p, ph) {
+    const s = Math.sin(ph), c = Math.cos(ph);
+    if (Math.abs(s) < 1e-6) {
+      return c > 0
+        ? { disp: 'y = 0', next: 'この後 上（+y の向き）に動く', sign: 1 }
+        : { disp: 'y = 0', next: 'この後 下（−y の向き）に動く', sign: -1 };
+    }
+    return s > 0
+      ? { disp: `y = +${p.A}（山）`, next: 'この後 下がる', sign: -1 }
+      : { disp: `y = −${p.A}（谷）`, next: 'この後 上がる', sign: 1 };
+  }
+
+  // ===== キャンバス描画 =====
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  }
+
+  function drawArrowHead(ctx, x, y, dx, dy, size) {
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - ux * size - uy * size / 2, y - uy * size + ux * size / 2);
+    ctx.lineTo(x - ux * size + uy * size / 2, y - uy * size - ux * size / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /**
+   * opt = {
+   *   A, axis: 'x' | 't', unit: λ or T, func: v => y,
+   *   marker, motionSign, ghost: v => y（破線）, direction: ±1, small
+   * }
+   */
+  function drawGraph(canvas, opt) {
+    const { ctx, w, h } = setupCanvas(canvas);
+    const small = !!opt.small;
+    const A = opt.A;
+    const left = small ? 40 : 52, right = small ? 34 : 46;
+    const top = small ? 22 : 34, bottom = small ? 26 : 32;
+    const plotW = w - left - right;
+    const plotH = h - top - bottom;
+    const midY = top + plotH / 2;
+    const vMax = 2 * opt.unit;
+    const yScale = (plotH / 2) / (A * 1.3);
+    const toX = v => left + (v / vMax) * plotW;
+    const toY = y => midY - y * yScale;
+    const fs = small ? 11 : 13;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 補助グリッド（1/4 単位ごと）
+    ctx.strokeStyle = '#eef0f4';
+    ctx.lineWidth = 1;
+    for (let k = 1; k <= 8; k++) {
+      const px = toX(k * opt.unit / 4);
+      ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, top + plotH); ctx.stroke();
+    }
+
+    // ±A の破線
+    ctx.strokeStyle = '#fca5a5';
+    ctx.setLineDash([5, 5]);
+    [A, -A].forEach(y => {
+      ctx.beginPath(); ctx.moveTo(left, toY(y)); ctx.lineTo(left + plotW, toY(y)); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // 軸
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(left, midY); ctx.lineTo(left + plotW + 14, midY); ctx.stroke();
+    drawArrowHead(ctx, left + plotW + 18, midY, 1, 0, 9);
+    ctx.beginPath(); ctx.moveTo(left, top + plotH); ctx.lineTo(left, top - 4); ctx.stroke();
+    drawArrowHead(ctx, left, top - 8, 0, -1, 9);
+
+    // 軸ラベル
+    ctx.font = `bold ${fs}px sans-serif`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(opt.axis === 'x' ? 'x[cm]' : 't[s]', left + plotW + 4, midY + (small ? 14 : 16));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText('y[cm]', left + 18, top - 6);
+
+    // 目盛り（1/2 単位ごとに数値）
+    ctx.font = `${fs}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let k = 1; k <= 4; k++) {
+      const v = k * opt.unit / 2;
+      const px = toX(v);
+      ctx.beginPath(); ctx.moveTo(px, midY - 4); ctx.lineTo(px, midY + 4); ctx.stroke();
+      ctx.fillText(fmt(v), px, midY + 6);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('0', left - 4, midY + 4);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fmt(A), left - 6, toY(A));
+    ctx.fillText('−' + fmt(A), left - 6, toY(-A));
+
+    // 破線の波形（比較用）
+    if (opt.ghost) {
+      ctx.strokeStyle = opt.axis === 'x' ? '#a5b4fc' : '#fdba74';
+      ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      for (let i = 0; i <= 400; i++) {
+        const v = vMax * i / 400;
+        const px = toX(v), py = toY(opt.ghost(v));
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // 本体の波形
+    ctx.strokeStyle = opt.axis === 'x' ? '#4f46e5' : '#f97316';
+    ctx.lineWidth = small ? 2.5 : 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const v = vMax * i / 400;
+      const px = toX(v), py = toY(opt.func(v));
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 着目点
+    if (opt.marker !== null && opt.marker !== undefined) {
+      const px = toX(opt.marker);
+      ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, top + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+      const py = toY(opt.func(opt.marker));
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath(); ctx.arc(px, py, small ? 5 : 6, 0, TWO_PI); ctx.fill();
+      ctx.font = `bold ${fs}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText((opt.axis === 'x' ? 'x=' : 't=') + fmt(opt.marker), px, top + plotH + 3);
+
+      if (opt.motionSign) {
+        const len = small ? 22 : 30;
+        const ax = px + (small ? 12 : 16);
+        ctx.strokeStyle = '#dc2626'; ctx.fillStyle = '#dc2626'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ax, py); ctx.lineTo(ax, py - opt.motionSign * len); ctx.stroke();
+        drawArrowHead(ctx, ax, py - opt.motionSign * (len + 4), 0, -opt.motionSign, 8);
+      }
+    }
+
+    // 進行方向の矢印
+    if (opt.direction) {
+      const cx = left + plotW * 0.82;
+      const cy = top + 10;
+      const half = 34;
+      ctx.strokeStyle = '#7c3aed'; ctx.fillStyle = '#7c3aed'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - half, cy); ctx.lineTo(cx + half, cy); ctx.stroke();
+      if (opt.direction === 1) drawArrowHead(ctx, cx + half + 4, cy, 1, 0, 11);
+      else drawArrowHead(ctx, cx - half - 4, cy, -1, 0, 11);
+      ctx.font = `bold ${fs}px sans-serif`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText('進行方向', cx - half - 10, cy);
+    }
+  }
+
+  // y-x グラフ（時刻 t）と y-t グラフ（位置 x）の関数
+  const yxAt = (p, t, off = 0) => x => p.A * Math.sin(phase(p, x, t) + off);
+  const ytAt = (p, x, off = 0) => t => p.A * Math.sin(phase(p, x, t) + off);
+
+  // ===== 問題の生成 =====
+  // グラフを4つから選ぶ問題。選択肢は正解を 1/4 周期ずつずらした4つ（必ず互いに異なる）
+  function graphQ(kind, at, k) {
+    const offs = shuffle([0, 1, 2, 3]);
+    return { type: 'graph', kind, at, k, offs, correctIndex: offs.indexOf(0), answered: false, selected: null };
+  }
+  // 値（x または t）を4つから選ぶ問題。選択肢は 1/4 単位で、余りがすべて異なる（答えは1つに決まる）
+  function valueQ(kind, kTarget, unit) {
+    const ks = [0, 1, 2, 3].map(r => r === kTarget % 4 ? kTarget : quarterWithResidue(r)).sort((a, b) => a - b);
+    return {
+      type: 'value', kind, k: kTarget, target: kTarget * unit / 4,
+      values: ks.map(k => k * unit / 4), correctIndex: ks.indexOf(kTarget),
+      answered: false, selected: null
+    };
+  }
+
+  function makeProblem(pageIndex) {
+    const pg = PAGES[pageIndex];
+    const p = {
+      A: pick([1, 2, 3, 4, 5]), L: pick([4, 8, 12, 16]), T: pick([2, 4, 8]),
+      d: pg.d, phi: pick(PHASES), base: pg.base
+    };
+    const otherResidue = r => pick([0, 1, 2, 3].filter(v => v !== r % 4));
+
+    if (pg.base === 'yx') {
+      // 共通の図：t = 0 の y-x グラフ
+      const kt1 = pick([1, 2, 3, 5, 6, 7]);              // 問1: 時刻 t1（t = 0 と同じ形にならない）
+      const kx0 = pick([1, 2, 3, 4, 5, 6, 7]);           // 問2: 位置 x0
+      const kx3 = quarterWithResidue(otherResidue(kx0)); // 問3: 答えの位置（問2と別の振動）
+      p.qs = [
+        graphQ('yx_at_t', kt1 * p.T / 4, kt1),
+        graphQ('yt_at_x', kx0 * p.L / 4, kx0),
+        valueQ('find_x', kx3, p.L)
+      ];
+    } else {
+      // 共通の図：x = x0 の y-t グラフ
+      const kx0 = pick([1, 2, 3, 4, 5, 6, 7]);
+      p.x0 = kx0 * p.L / 4;
+      const kt0 = pick([1, 2, 3, 4, 5, 6, 7]);           // 問1: 時刻 t0
+      const kt2 = quarterWithResidue(otherResidue(kt0)); // 問2: 答えの時刻（問1と別の波形）
+      const kx1 = quarterWithResidue(otherResidue(kx0)); // 問3: 別の位置 x1（x0 と別の振動）
+      p.qs = [
+        graphQ('yx_at_t', kt0 * p.T / 4, kt0),
+        valueQ('find_t', kt2, p.T),
+        graphQ('yt_at_x', kx1 * p.L / 4, kx1)
+      ];
+    }
+    return p;
+  }
+
+  // ===== 画面 =====
+  function renderTabs() {
+    const box = document.getElementById('pageTabs');
+    box.innerHTML = '';
+    PAGES.forEach((pg, i) => {
+      const b = document.createElement('button');
+      b.className = 'page-btn' + (i === app.page ? ' active' : '');
+      b.innerHTML = `<span class="num">問題${'１２３４'[i]}</span>`;
+      b.onclick = () => goPage(i);
+      box.appendChild(b);
+    });
+  }
+
+  function goPage(i) {
+    app.page = i;
+    if (!app.probs[i]) app.probs[i] = makeProblem(i);
+    renderTabs();
+    renderPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function regenerate() {
+    app.probs[app.page] = makeProblem(app.page);
+    renderPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderPage() {
+    const p = app.probs[app.page];
+    const body = document.getElementById('pageBody');
+    body.innerHTML = '';
+
+    // 共通の図
+    const base = document.createElement('div');
+    base.className = 'card base-card';
+    const intro = document.createElement('p');
+    intro.className = 'question';
+    if (p.base === 'yx') {
+      intro.innerHTML = `図は、x 軸の<b>${dirText(p.d)}</b>に進む正弦波の、<b>時刻 t = 0 s</b> における波形（y-x グラフ）である。` +
+        `波の周期は <b>T = ${fmt(p.T)} s</b> である。以下の問1〜問3に答えよ。`;
+    } else {
+      intro.innerHTML = `図は、x 軸の<b>${dirText(p.d)}</b>に進む正弦波について、<b>x = ${fmt(p.x0)} cm</b> の位置にある媒質の変位 y の時間変化（y-t グラフ）である。` +
+        `波の波長は <b>λ = ${fmt(p.L)} cm</b> である。以下の問1〜問3に答えよ。`;
+    }
+    base.appendChild(intro);
+    const baseCanvas = document.createElement('canvas');
+    baseCanvas.className = 'main-canvas';
+    base.appendChild(baseCanvas);
+    body.appendChild(base);
+    if (p.base === 'yx') {
+      drawGraph(baseCanvas, { A: p.A, axis: 'x', unit: p.L, func: yxAt(p, 0), direction: p.d });
+    } else {
+      drawGraph(baseCanvas, { A: p.A, axis: 't', unit: p.T, func: ytAt(p, p.x0) });
+    }
+
+    // 問1〜問3
+    p.qs.forEach((q, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.id = 'q' + i;
+      body.appendChild(card);
+      renderQuestion(i);
+    });
+  }
+
+  function questionText(p, q) {
+    switch (q.kind) {
+      case 'yx_at_t':
+        return `<b>時刻 t = ${fmt(q.at)} s</b> における波形（y-x グラフ）として正しいものを、①〜④から選べ。`;
+      case 'yt_at_x':
+        return `<b>x = ${fmt(q.at)} cm</b> の位置にある媒質の変位 y の時間変化を表す y-t グラフとして正しいものを、①〜④から選べ。`;
+      case 'find_x':
+        return `次の y-t グラフは、ある位置にある媒質の変位 y の時間変化を表している。この媒質の<b>位置 x</b> として正しいものを、①〜④から選べ。`;
+      case 'find_t':
+        return `次の y-x グラフは、ある時刻における波形である。この<b>時刻 t</b> として正しいものを、①〜④から選べ。`;
+    }
+  }
+
+  function renderQuestion(i) {
+    const p = app.probs[app.page];
+    const q = p.qs[i];
+    const card = document.getElementById('q' + i);
+    card.innerHTML = '';
+
+    // 見出し
+    const head = document.createElement('div');
+    head.className = 'q-head';
+    head.innerHTML = `<span class="q-num">問${i + 1}</span>`;
+    if (q.answered) {
+      const ok = q.selected === q.correctIndex;
+      head.innerHTML += `<span class="q-status" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${ok ? '✓ 正解' : '✗ 不正解'}</span>`;
+    }
+    card.appendChild(head);
+
+    const text = document.createElement('p');
+    text.className = 'question';
+    text.innerHTML = questionText(p, q);
+    card.appendChild(text);
+
+    // 値を選ぶ問題は、問題用のグラフを表示
+    let qCanvas = null;
+    if (q.type === 'value') {
+      qCanvas = document.createElement('canvas');
+      qCanvas.className = 'sub-canvas';
+      card.appendChild(qCanvas);
+    }
+
+    // 選択肢
+    const choiceCanvases = [];
+    if (q.type === 'graph') {
+      const box = document.createElement('div');
+      box.className = 'choices';
+      q.offs.forEach((off, ci) => {
+        const div = document.createElement('div');
+        div.className = 'choice';
+        if (q.answered) {
+          div.classList.add('disabled');
+          if (ci === q.correctIndex) div.classList.add('correct');
+          else if (ci === q.selected) div.classList.add('wrong');
+        }
+        div.innerHTML = `<div class="label">${LABELS[ci]}</div>`;
+        if (q.answered && (ci === q.correctIndex || ci === q.selected)) {
+          const ok = ci === q.correctIndex;
+          div.innerHTML += `<div class="badge" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${ok ? '✓ 正解' : '✗'}</div>`;
+        }
+        const c = document.createElement('canvas');
+        div.appendChild(c);
+        div.onclick = () => answer(i, ci);
+        box.appendChild(div);
+        choiceCanvases.push(c);
+      });
+      card.appendChild(box);
+    } else {
+      const box = document.createElement('div');
+      box.className = 'vchoices';
+      q.values.forEach((v, ci) => {
+        const b = document.createElement('button');
+        b.className = 'vchoice';
+        if (q.answered) {
+          b.classList.add('disabled');
+          if (ci === q.correctIndex) b.classList.add('correct');
+          else if (ci === q.selected) b.classList.add('wrong');
+        }
+        const name = q.kind === 'find_x' ? `x = ${fmt(v)} cm` : `t = ${fmt(v)} s`;
+        b.textContent = `${LABELS[ci]}  ${name}`;
+        b.onclick = () => answer(i, ci);
+        box.appendChild(b);
+      });
+      card.appendChild(box);
+    }
+
+    // 解説
+    let fbCanvas = null, fbOpt = null;
+    if (q.answered) {
+      const fb = document.createElement('div');
+      fb.className = 'feedback';
+      const ok = q.selected === q.correctIndex;
+      const ex = explain(p, q);
+      fb.innerHTML = `<p class="result-title ${ok ? 'ok' : 'ng'}">${ok ? '✓ 正解！' : `✗ 不正解（正解は ${LABELS[q.correctIndex]}）`}</p>` +
+        `<div class="explain">${ex.html}</div>`;
+      if (ex.legend) fb.innerHTML += `<div class="legend">${ex.legend}</div>`;
+      if (ex.fbGraph) {
+        const wrap = document.createElement('div');
+        wrap.className = 'fb-canvas-wrap';
+        fbCanvas = document.createElement('canvas');
+        fbCanvas.className = 'sub-canvas';
+        wrap.appendChild(fbCanvas);
+        if (ex.fbLegend) {
+          const lg = document.createElement('div');
+          lg.className = 'legend';
+          lg.textContent = ex.fbLegend;
+          wrap.appendChild(lg);
+        }
+        fb.appendChild(wrap);
+        fbOpt = ex.fbGraph;
+      }
+      card.appendChild(fb);
+    }
+
+    // ===== 描画（DOM に入れた後） =====
+    // 問題用のグラフ
+    if (qCanvas) {
+      if (q.kind === 'find_x') {
+        const opt = { A: p.A, axis: 't', unit: p.T, func: ytAt(p, q.target) };
+        if (q.answered) {
+          opt.marker = 0;
+          opt.motionSign = motionOf(p, phase(p, q.target, 0)).sign;
+        }
+        drawGraph(qCanvas, opt);
+      } else {
+        const opt = { A: p.A, axis: 'x', unit: p.L, func: yxAt(p, q.target), direction: p.d };
+        if (q.answered) {
+          opt.marker = p.x0;
+          opt.ghost = yxAt(p, q.target + p.T / 8);
+          opt.motionSign = motionOf(p, phase(p, p.x0, q.target)).sign;
+        }
+        drawGraph(qCanvas, opt);
+      }
+    }
+
+    // グラフの選択肢
+    choiceCanvases.forEach((c, ci) => {
+      const off = q.offs[ci] * Math.PI / 2;
+      const showCorrect = q.answered && ci === q.correctIndex;
+      let opt;
+      if (q.kind === 'yx_at_t') {
+        opt = { A: p.A, axis: 'x', unit: p.L, func: yxAt(p, q.at, off), small: true };
+        if (showCorrect) {
+          if (p.base === 'yx') {
+            opt.ghost = yxAt(p, 0);               // t = 0 の波形と比べる
+          } else {
+            opt.marker = p.x0;                     // x0 の点の動き
+            opt.ghost = yxAt(p, q.at + p.T / 8);
+            opt.motionSign = motionOf(p, phase(p, p.x0, q.at)).sign;
+          }
+        }
+      } else {
+        opt = { A: p.A, axis: 't', unit: p.T, func: ytAt(p, q.at, off), small: true };
+        if (showCorrect && p.base === 'yt') {
+          opt.ghost = ytAt(p, p.x0);               // x0 の y-t グラフと比べる
+        }
+      }
+      drawGraph(c, opt);
+    });
+
+    // 解説用のグラフ
+    if (fbCanvas) drawGraph(fbCanvas, fbOpt);
+  }
+
+  // ===== 解説 =====
+  function explain(p, q) {
+    const ans = LABELS[q.correctIndex];
+    const v = p.L / p.T;
+
+    if (p.base === 'yx' && q.kind === 'yx_at_t') {
+      const k = q.k, eff = k % 4;
+      let html = `<ol><li>t = ${fmt(q.at)} s は周期 T = ${fmt(p.T)} s の ${QUARTER_FRAC[k]} 倍。この間に波は${dirText(p.d)}に ` +
+        `${QUARTER_FRAC[k]}λ = ${fmt(k * p.L / 4)} cm 進む。</li>`;
+      if (k > 4) {
+        html += `<li>λ 進むと同じ形に戻るので、${QUARTER_FRAC[eff]}λ = ${fmt(eff * p.L / 4)} cm 進んだ形と同じ。</li>`;
+      }
+      html += `<li>t = 0 の波形（正解図の破線）を${sideText(p.d)}に ${fmt(eff * p.L / 4)} cm ずらしたもの → <b>${ans}</b></li></ol>`;
+      return { html, legend: '正解図の破線：t = 0 s の波形' };
+    }
+
+    if (p.base === 'yx' && q.kind === 'yt_at_x') {
+      const m = motionOf(p, phase(p, q.at, 0));
+      const html = `<ol>
+        <li>t = 0 s で x = ${fmt(q.at)} cm の媒質の変位は <b>${m.disp}</b>。</li>
+        <li>波形を進行方向（${dirText(p.d)}）へ少しずらすと（下図の破線）、この媒質は <b>${m.next}</b>。</li>
+        <li>y-t グラフは「t = 0 で ${m.disp}、${m.next}」形で、周期 T = ${fmt(p.T)} s のもの → <b>${ans}</b></li></ol>`;
+      return {
+        html,
+        fbGraph: { A: p.A, axis: 'x', unit: p.L, func: yxAt(p, 0), ghost: yxAt(p, p.T / 8),
+                   marker: q.at, motionSign: m.sign, direction: p.d },
+        fbLegend: 't = 0 s の波形　破線：少し後（t = T/8）の波形　赤矢印：着目点のその後の動き'
+      };
+    }
+
+    if (q.kind === 'find_x') {
+      const m = motionOf(p, phase(p, q.target, 0));
+      const list = [];
+      for (let k = 0; k <= 8; k++) if (k % 4 === q.k % 4) list.push(fmt(k * p.L / 4));
+      const html = `<ol>
+        <li>y-t グラフから、t = 0 s でこの媒質は <b>${m.disp}</b>、<b>${m.next}</b>。</li>
+        <li>t = 0 s の y-x グラフ（共通の図）で、波形を${dirText(p.d)}に少しずらして（下図の破線）、同じ状態（${m.disp}、${m.next}）になる点を探すと、x = ${list.join('、')} cm。</li>
+        <li>選択肢の中では x = ${fmt(q.target)} cm → <b>${ans}</b></li></ol>`;
+      return {
+        html,
+        fbGraph: { A: p.A, axis: 'x', unit: p.L, func: yxAt(p, 0), ghost: yxAt(p, p.T / 8),
+                   marker: q.target, motionSign: m.sign, direction: p.d },
+        fbLegend: 't = 0 s の波形　破線：少し後（t = T/8）の波形　赤矢印：その点のその後の動き'
+      };
+    }
+
+    if (p.base === 'yt' && q.kind === 'yx_at_t') {
+      const m = motionOf(p, phase(p, p.x0, q.at));
+      const html = `<ol>
+        <li>y-t グラフ（共通の図）から、t = ${fmt(q.at)} s で x = ${fmt(p.x0)} cm の媒質の変位は <b>${m.disp}</b>、<b>${m.next}</b>。</li>
+        <li>波は${dirText(p.d)}に進むので、y-x グラフで波形を進行方向へ少しずらしたとき（正解図の破線）、x = ${fmt(p.x0)} cm の点が「${m.disp} で、${m.next}」となるものを選ぶ。</li>
+        <li>波長 λ = ${fmt(p.L)} cm の波形のうち、この条件を満たすもの → <b>${ans}</b></li></ol>`;
+      return { html, legend: '正解図の破線：少し後（t + T/8）の波形　赤矢印：x = ' + fmt(p.x0) + ' cm の媒質のその後の動き' };
+    }
+
+    if (q.kind === 'find_t') {
+      const m = motionOf(p, phase(p, p.x0, q.target));
+      const list = [];
+      for (let k = 0; k <= 8; k++) if (k % 4 === q.k % 4) list.push(fmt(k * p.T / 4));
+      const html = `<ol>
+        <li>y-x グラフで x = ${fmt(p.x0)} cm の点の変位は <b>${m.disp}</b>。波形を${dirText(p.d)}に少しずらす（上図の破線）と、この点は <b>${m.next}</b>。</li>
+        <li>x = ${fmt(p.x0)} cm の y-t グラフ（共通の図・下図）で、同じ状態（${m.disp}、${m.next}）になる時刻は t = ${list.join('、')} s。</li>
+        <li>選択肢の中では t = ${fmt(q.target)} s → <b>${ans}</b></li></ol>`;
+      return {
+        html,
+        legend: '上図の破線：少し後（t + T/8）の波形　赤矢印：x = ' + fmt(p.x0) + ' cm の媒質のその後の動き',
+        fbGraph: { A: p.A, axis: 't', unit: p.T, func: ytAt(p, p.x0), marker: q.target,
+                   motionSign: m.sign },
+        fbLegend: `x = ${fmt(p.x0)} cm の y-t グラフ（共通の図）　赤矢印：その時刻の直後の動き`
+      };
+    }
+
+    if (p.base === 'yt' && q.kind === 'yt_at_x') {
+      const dx = q.at - p.x0;
+      const tau = p.d * dx / v;                 // x1 の振動の遅れ（負なら進み）
+      const absTau = Math.abs(tau);
+      const late = tau > 0;
+      const eff = absTau % p.T;
+      let html = `<ol>
+        <li>Δx = ${fmt(q.at)} − ${fmt(p.x0)} = ${fmt(dx)} cm。波の速さは v = λ/T = ${fmt(p.L)}/${fmt(p.T)} = ${fmt(v)} cm/s。</li>
+        <li>波は${dirText(p.d)}に進むので、x = ${fmt(q.at)} cm の媒質は x = ${fmt(p.x0)} cm の媒質より、|Δx|/v = ${fmt(absTau)} s ` +
+        `<b>${late ? '遅れて' : '早く'}</b>同じ振動をする。</li>`;
+      if (absTau > p.T) {
+        html += `<li>T = ${fmt(p.T)} s ずらすと同じ形に戻るので、${fmt(eff)} s ずらしたのと同じ。</li>`;
+      }
+      html += `<li>共通の図の y-t グラフ（正解図の破線）を<b>${late ? '右' : '左'}に ${fmt(eff)} s</b> ずらしたもの → <b>${ans}</b></li></ol>`;
+      return { html, legend: `正解図の破線：x = ${fmt(p.x0)} cm の y-t グラフ（共通の図）` };
+    }
+    return { html: '' };
+  }
+
+  // ===== 解答 =====
+  function answer(qi, ci) {
+    const q = app.probs[app.page].qs[qi];
+    if (q.answered) return;
+    q.answered = true;
+    q.selected = ci;
+    app.total++;
+    if (ci === q.correctIndex) app.score++;
+    document.getElementById('scoreCorrect').textContent = app.score;
+    document.getElementById('scoreTotal').textContent = app.total;
+    renderQuestion(qi);
+  }
+
+  function resetScore() {
+    app.score = 0; app.total = 0;
+    document.getElementById('scoreCorrect').textContent = 0;
+    document.getElementById('scoreTotal').textContent = 0;
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderPage, 150);
+  });
+
+  goPage(0);
+</script>
+</body>
+</html>
